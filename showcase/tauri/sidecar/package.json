@@ -21,7 +21,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.321",
     "@google/genai": "3.6.1",
-    "@kenkaiiii/gg-agent": "5.108.0",
+    "@kenkaiiii/gg-agent": "6.2.2",
     "@kenkaiiii/gg-ai": "5.108.0",
     "@kenkaiiii/gg-core": "5.108.0",
     "@kenkaiiii/ggcoder": "5.108.0",
