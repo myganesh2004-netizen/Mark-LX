@@ -369,8 +369,14 @@ class MainWindow(QMainWindow):
         self._right_panel = self._build_right_panel()
         body.addWidget(self._right_panel, stretch=0)
 
-        root.addLayout(body, stretch=1)
-        root.addWidget(self._build_footer())
+        self._dashboard_page = QWidget()
+        self._dashboard_page.setStyleSheet(f"background: {C.BG};")
+        self._dashboard_page.setLayout(body)
+        self._dashboard_stack = QStackedWidget()
+        self._dashboard_stack.addWidget(self._dashboard_page)
+        root.addWidget(self._dashboard_stack, stretch=1)
+        self._footer = self._build_footer()
+        root.addWidget(self._footer)
 
         # Quick-access drawer (floating overlay, built after central widget layout is done)
         self._quick_drawer = self._build_quick_drawer()
@@ -1300,16 +1306,39 @@ class MainWindow(QMainWindow):
         from gui.master_control import MasterControlPanel
         player = getattr(self, "_jarvis_player", None)
         if self._master_control_panel is None:
-            self._master_control_panel = MasterControlPanel(self, player)
+            self._master_control_panel = MasterControlPanel(
+                self, player, on_return=self._return_to_normal_dashboard)
+            self._dashboard_stack.addWidget(self._master_control_panel)
+        else:
+            self._master_control_panel.set_player(player)
+            self._master_control_panel._refresh.start()
         try:
             from services.master_control_observer import observer
             observer._on_frame = self._master_control_panel.publish_frame
             observer.request_refresh()
         except Exception:
             pass
-        self._master_control_panel.show()
-        self._master_control_panel.raise_()
-        self._master_control_panel.activateWindow()
+        self._close_setup()
+        self._close_controls()
+        self._header.hide()
+        self._footer.hide()
+        self._dashboard_stack.setCurrentWidget(self._master_control_panel)
+
+    def _return_to_normal_dashboard(self) -> None:
+        """Hide Master Control and pause any live session before returning."""
+        try:
+            from core.master_control import SessionState, session
+            from services.master_control_observer import observer
+            if session.snapshot().state == SessionState.ACTIVE:
+                session.pause()
+                observer.pause()
+        except Exception:
+            pass
+        if self._master_control_panel is not None:
+            self._master_control_panel._refresh.stop()
+        self._dashboard_stack.setCurrentWidget(self._dashboard_page)
+        self._header.show()
+        self._footer.show()
 
     @staticmethod
     def _subtitle(display: str) -> str:

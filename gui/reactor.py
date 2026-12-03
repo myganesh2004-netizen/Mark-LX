@@ -68,15 +68,12 @@ def _with_alpha(col: QColor, a: float) -> QColor:
 class Reactor3D:
     """State + renderer. `step()` advances it, `paint()` draws a frame."""
 
-    # Vertical extent in core radii: the highest mote above the centre, and the
-    # bottom of the name below it. Measured through the projection, not guessed —
-    # the platform's front edge is nearer the camera, so perspective enlarges it.
     TOP = 1.05
     BOTTOM = 2.05
 
     def __init__(self):
         t = np.linspace(0.0, 2 * math.pi, _N_RING, endpoint=False)
-        self._ring = np.vstack([np.cos(t), np.zeros_like(t), np.sin(t)])   # unit circle, XZ plane
+        self._ring = np.vstack([np.cos(t), np.zeros_like(t), np.sin(t)])
         g = np.linspace(0.0, 2 * math.pi, _N_GLOBE, endpoint=False)
         self._glat = []
         for lat in (-58, -30, 0, 30, 58):
@@ -95,10 +92,11 @@ class Reactor3D:
                         float(rng.uniform(-0.55, 0.55)), float(rng.uniform(0.25, 0.9)))
                        for _ in range(22)]
         self.spin = 0.0
+        self.pulse = 0.0
         self._view = _rx(_PITCH)
         self._cache_key = None
-        self._under: QPixmap | None = None      # platform + back half of the latitudes
-        self._lat_front: QPixmap | None = None  # front half of the latitudes
+        self._under: QPixmap | None = None
+        self._lat_front: QPixmap | None = None
         self._box = QRectF()
 
     # ── motion ────────────────────────────────────────────────────────────────
@@ -106,6 +104,7 @@ class Reactor3D:
         dt = min(0.10, max(0.0, dt))
         rate = 0.12 if muted else 0.38 + (1.5 if thinking else 0.0) + (0.8 if speaking else 0.0)
         self.spin += dt * rate
+        self.pulse = (self.pulse + dt * 2.5) % (2 * math.pi)
 
     # ── projection ────────────────────────────────────────────────────────────
     def _project(self, pts, cx, cy, r):
@@ -115,18 +114,14 @@ class Reactor3D:
 
     @staticmethod
     def _cued(p, X, Y, Z, col, a_front, a_back, width, part):
-        """Draw one side of a closed polyline — the half behind the depth plane
-        or the half in front of it — in three brightness buckets."""
         zm = (Z + np.roll(Z, -1)) * 0.5
         if part == "back":
             mask = zm < 0
-            if not mask.any():
-                return
+            if not mask.any(): return
             alpha = a_back * (0.35 + 0.65 * np.maximum(1.0 + zm, 0.0))
         else:
             mask = zm >= 0
-            if not mask.any():
-                return
+            if not mask.any(): return
             alpha = a_front * (0.55 + 0.45 * np.minimum(zm, 1.0))
         idx = np.flatnonzero(mask)
         av = alpha[idx]
@@ -135,8 +130,7 @@ class Reactor3D:
         xs, ys = X[idx].tolist(), Y[idx].tolist()
         xe, ye = np.roll(X, -1)[idx].tolist(), np.roll(Y, -1)[idx].tolist()
         buckets = ([], [], [])
-        for i, lv in enumerate(levels):
-            buckets[lv].append(QLineF(xs[i], ys[i], xe[i], ye[i]))
+        for i, lv in enumerate(levels): buckets[lv].append(QLineF(xs[i], ys[i], xe[i], ye[i]))
         for k, lines in enumerate(buckets):
             if lines:
                 pen = QPen(_with_alpha(col, top * (0.45 + 0.275 * k)), width)
@@ -156,11 +150,9 @@ class Reactor3D:
 
     def _build_layers(self, cx, cy, r, main, dpr) -> None:
         self._box = QRectF(cx - r * 2.1, cy - r * 1.3, r * 4.2, r * 3.4)
-
         pm, p = self._layer(dpr)
         fx, fy, _, _ = self._project(np.array([[0.0], [_FLOOR_Y], [0.0]]), cx, cy, r)
         fx, fy = float(fx[0]), float(fy[0])
-        # the lit disc of the platform
         p.save()
         p.translate(fx, fy)
         p.scale(1.0, math.sin(_PITCH) * 1.25)
@@ -173,23 +165,18 @@ class Reactor3D:
         p.setBrush(QBrush(g))
         p.drawEllipse(QPointF(0, 0), glow_r, glow_r)
         p.restore()
-        # its rings
         for rr, a, w in ((1.20, 0.55, 1.4), (1.02, 0.32, 1.0), (0.74, 0.40, 1.2), (0.46, 0.22, 1.0)):
             pts = self._ring * rr
             pts[1] += _FLOOR_Y
             X, Y, Z, _ = self._project(pts, cx, cy, r)
             self._cued(p, X, Y, Z, main, a, a * 0.75, w, "back")
             self._cued(p, X, Y, Z, main, a, a * 0.75, w, "front")
-        # the far half of the globe's latitudes
         lats = [self._project(pts * _SPHERE, cx, cy, r) for pts in self._glat]
-        for X, Y, Z, _ in lats:
-            self._cued(p, X, Y, Z, main, 0.5, 0.16, 1.0, "back")
+        for X, Y, Z, _ in lats: self._cued(p, X, Y, Z, main, 0.5, 0.16, 1.0, "back")
         p.end()
         self._under = pm
-
         pm, p = self._layer(dpr)
-        for X, Y, Z, _ in lats:
-            self._cued(p, X, Y, Z, main, 0.46, 0.16, 1.0, "front")
+        for X, Y, Z, _ in lats: self._cued(p, X, Y, Z, main, 0.46, 0.16, 1.0, "front")
         p.end()
         self._lat_front = pm
 
@@ -204,12 +191,9 @@ class Reactor3D:
         if key != self._cache_key or self._under is None:
             self._build_layers(cx, cy, r, main, dpr)
             self._cache_key = key
-
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.drawPixmap(self._box.topLeft(), self._under)
-
-        # spectrum ticks on the platform rim: the voice, standing up off the floor
         n_t = 64
         ang = np.linspace(0, 2 * math.pi, n_t, endpoint=False) + spin * 0.25
         wob = 0.5 + 0.5 * np.sin(ang * 5.0 + spin * 6.0) * np.cos(ang * 3.0 - spin * 2.3)
@@ -227,9 +211,6 @@ class Reactor3D:
             if lines:
                 p.setPen(QPen(_with_alpha(col_t, a * (0.5 + amp)), 1.4))
                 p.drawLines(lines)
-
-        # light beam from the platform up into the core: bright on its axis,
-        # fading to nothing at its sides and towards the top
         fx, fy, _, _ = self._project(np.array([[0.0], [_FLOOR_Y], [0.0]]), cx, cy, r)
         fx, fy = float(fx[0]), float(fy[0])
         beam_w = r * 0.30
@@ -246,25 +227,16 @@ class Reactor3D:
             p.setOpacity(((k + 1) / steps) ** 1.6)
             p.drawRect(QRectF(fx - beam_w, top + hgt * k / steps, beam_w * 2, hgt / steps + 0.5))
         p.restore()
-
-        # the rings: two gyroscope rings and the equatorial orbit
         rings = (
-            (self._project(_ry(spin * 0.9) @ _rz(math.radians(64)) @ (self._ring * 0.90), cx, cy, r),
-             acc, 0.80, 1.7),
-            (self._project(_ry(-spin * 1.25) @ _rx(math.radians(58)) @ (self._ring * 0.78), cx, cy, r),
-             main, 0.62, 1.3),
+            (self._project(_ry(spin * 0.9) @ _rz(math.radians(64)) @ (self._ring * 0.90), cx, cy, r), acc, 0.80, 1.7),
+            (self._project(_ry(-spin * 1.25) @ _rx(math.radians(58)) @ (self._ring * 0.78), cx, cy, r), main, 0.62, 1.3),
             (self._project(self._ring * 1.08, cx, cy, r), main, 0.45, 1.1),
         )
-        # meridians turn with the globe; the latitudes are in the cached layers
         spin_g = _ry(spin * 0.6)
         meridians = [self._project(spin_g @ (pts * _SPHERE), cx, cy, r) for pts in self._glon]
-
-        for (X, Y, Z, _s), col, a, w in rings:
-            self._cued(p, X, Y, Z, col, a, a * 0.55, w, "back")
-        for X, Y, Z, _s in meridians:
-            self._cued(p, X, Y, Z, main, 0.5, 0.16, 1.0, "back")
-
-        # the sphere — lit from the upper left, translucent like a hologram
+        for (X, Y, Z, _s), col, a, w in rings: self._cued(p, X, Y, Z, col, a, a * 0.55, w, "back")
+        for X, Y, Z, _s in meridians: self._cued(p, X, Y, Z, main, 0.5, 0.16, 1.0, "back")
+        glow_val = 0.5 + 0.5 * math.sin(self.pulse)
         sr = r * _SPHERE
         shade = QRadialGradient(QPointF(cx, cy), sr, QPointF(cx - sr * 0.38, cy - sr * 0.42))
         shade.setColorAt(0.0, _with_alpha(white, 0.55 + 0.3 * amp))
@@ -275,25 +247,20 @@ class Reactor3D:
         p.setBrush(QBrush(shade))
         p.drawEllipse(QPointF(cx, cy), sr, sr)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(_with_alpha(main, 0.65), 1.3))
+        pen = QPen(_with_alpha(QColor("#FF4500"), 0.65 + 0.3 * glow_val), 1.6)
+        p.setPen(pen)
         p.drawEllipse(QPointF(cx, cy), sr, sr)
-        # the heart: brightens and swells with the voice
         hr = sr * (0.20 + 0.16 * amp) * 2.4
         heart = QRadialGradient(cx, cy, hr)
         heart.setColorAt(0.0, _with_alpha(white, 0.95))
-        heart.setColorAt(0.25, _with_alpha(acc if live else main, 0.75))
+        heart.setColorAt(0.25, _with_alpha(QColor("#FF8C00"), 0.75 + 0.2 * glow_val))
         heart.setColorAt(1.0, _with_alpha(main, 0.0))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(heart))
         p.drawEllipse(QPointF(cx, cy), hr, hr)
-
         p.drawPixmap(self._box.topLeft(), self._lat_front)
-        for X, Y, Z, _s in meridians:
-            self._cued(p, X, Y, Z, main, 0.46, 0.16, 1.0, "front")
-        for (X, Y, Z, _s), col, a, w in rings:
-            self._cued(p, X, Y, Z, col, a, a * 0.55, w, "front")
-
-        # tracers riding the orbit ring
+        for X, Y, Z, _s in meridians: self._cued(p, X, Y, Z, main, 0.46, 0.16, 1.0, "front")
+        for (X, Y, Z, _s), col, a, w in rings: self._cued(p, X, Y, Z, col, a, a * 0.55, w, "front")
         (X, Y, Z, _s), _c, _a, _w = rings[2]
         p.setPen(Qt.PenStyle.NoPen)
         for k in range(3):
@@ -307,8 +274,6 @@ class Reactor3D:
             tg.setColorAt(1.0, _with_alpha(acc, 0.0))
             p.setBrush(QBrush(tg))
             p.drawEllipse(QPointF(x, y), rad, rad)
-
-        # drifting motes around the core
         a = np.array([ph + spin * sp for _r0, ph, _y, sp in self._motes])
         r0 = np.array([m[0] for m in self._motes])
         pts = np.vstack([np.cos(a) * r0, np.array([m[2] for m in self._motes]), np.sin(a) * r0])
@@ -317,8 +282,6 @@ class Reactor3D:
             d = max(0.0, d)
             p.setBrush(QBrush(_with_alpha(main, 0.25 + 0.35 * d)))
             p.drawEllipse(QPointF(x, y), 1.1 + 0.8 * d, 1.1 + 0.8 * d)
-
-        # the name, standing on the front edge of the platform
         if name:
             nx, ny, _, _ = self._project(np.array([[0.0], [_FLOOR_Y], [1.2]]), cx, cy, r)
             f = QFont()

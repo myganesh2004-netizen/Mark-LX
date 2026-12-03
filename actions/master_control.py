@@ -98,18 +98,24 @@ def master_control(parameters: dict, player=None, **_kwargs) -> str:
             _audit(action, "denied", tier=R4)
             return message
         observer = _observer()
-        interval = params.get("interval_s", 0.8)
-        observer.set_interval(interval)
-        observer.set_exclusions(params.get("excluded_windows", []))
-        observing, observation_message = observer.start()
-        if not observing:
-            session.stop("screen observation could not start")
-            observer.stop("screen observation could not start")
-            _audit(action, "failed", tier=R4)
-            return "Master Control did not start: " + observation_message
+        observing = False
+        if "screen_observe" in permissions:
+            interval = params.get("interval_s", 0.8)
+            observer.set_interval(interval)
+            observer.set_exclusions(params.get("excluded_windows", []))
+            observing, observation_message = observer.start()
+            if not observing:
+                session.stop("screen observation could not start")
+                observer.stop("screen observation could not start")
+                _audit(action, "failed", tier=R4)
+                return "Master Control did not start: " + observation_message
+        else:
+            observer.stop("screen observation scope not granted")
         _audit(action, "approved and active", tier=R4)
         _open_panel(player)
-        return "Master Control is active. Live screen observation is on; say ‘pause Master Control’, ‘stop screen observation’, or ‘Emergency Stop’ at any time."
+        vision = "Live screen observation is on." if observing else "Screen observation was not included in this session."
+        return ("Master Control is active. " + vision +
+                " Say ‘pause Master Control’, ‘stop screen observation’, or ‘Emergency Stop’ at any time.")
 
     if action == "pause":
         ok, message = session.pause()
@@ -184,8 +190,9 @@ TOOL = {
         "Manage the user-authorized Windows Master Control session. Use action='activate' "
         "when the user says Access Master Control, Activate Master Control, Enable Full PC "
         "Control, Enter Master Mode, Give me Full System Control, or Start PC Control. "
-        "Activation always presents a separate explicit approval and starts visible, "
-        "temporary screen observation; the phrase itself grants no permission. Use pause, "
+        "Activation always presents a separate explicit approval; visible, temporary "
+        "screen observation starts only when screen_observe is included. The phrase itself "
+        "grants no permission. Use pause, "
         "resume, exit, status, emergency_stop, pause_observation, resume_observation, "
         "refresh_screen, or set_exclusions for session controls. Existing PC tools and their "
         "per-action approval rules remain the actual mouse, keyboard, application, file, "

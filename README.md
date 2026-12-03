@@ -11,7 +11,7 @@ JARVIS is a Python desktop assistant with a voice and text HUD. It runs from thi
 - Keep local conversation memory and use the built-in cards, reviews, quizzes, and media display.
 - Optionally pair an Android phone for approved screen, notification, and device actions.
 - Use installed plugins for additional integrations. JARVIS asks for approval for actions that require it.
-- Open **MASTER** in the desktop header for the optional Windows Master Control panel. It reuses JARVIS's existing PC-control tools, shows an in-memory live screen preview, supports app/window exclusions, and provides pause, resume, exit, and emergency-stop controls. Starting a session always needs explicit approval; individual sensitive actions keep their normal approval prompts.
+- Open **MASTER** in the desktop header to switch into the full-window Reactor Core workspace. It reuses JARVIS's existing PC-control tools, shows an in-memory live screen preview, supports app/window exclusions, selectable session scopes, and pause, resume, exit, and emergency-stop controls. Returning to the normal dashboard pauses an active session. Starting a session always needs explicit approval; individual sensitive actions keep their normal approval prompts.
 - Built-in modes and specialist task profiles are included in Python, so they work without Markdown profile files.
 
 ## Setup
@@ -54,7 +54,7 @@ Install the JARVIS Phone companion on Android. In JARVIS, ask **“Pair my phone
 - **Search and research:** Ask a direct question, request a web search, or ask JARVIS to work on a longer research task.
 - **Work with files:** Give JARVIS a file path in your approved folders and say what to do, such as “summarize this PDF” or “convert this image to PNG.”
 - **Use the computer:** Ask for a specific screen, app, or desktop action. Grant requested operating-system permissions and approve gated actions when prompted.
-- **Master Control (Windows):** Click **MASTER** and **Request Access**, or ask JARVIS to activate Master Control. Review and explicitly approve the session. Choose allowed scopes when prompted. Pause or exit the session at any time; use **EMERGENCY STOP** to revoke it and stop observation. Add app or window-name fragments to exclude private windows from screen observation.
+- **Master Control (Windows):** Click **MASTER** to switch the dashboard, then select the access scopes and choose **REQUEST PC ACCESS**. Review and explicitly approve the session. Ask JARVIS to perform a PC task in the command bar. Pause or exit the session at any time; use **EMERGENCY STOP** to revoke it and stop observation. Add app or window-name fragments to exclude private windows from screen observation. **PAUSE & RETURN TO JARVIS** pauses the session before switching back.
 - **Control playback:** Press **F4** to mute or unmute the microphone, **F11** for fullscreen, and **Escape** to interrupt.
 
 JARVIS stores settings and credentials locally. Keep your API keys private and review approval prompts before allowing sensitive actions.
