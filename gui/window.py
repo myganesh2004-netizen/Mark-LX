@@ -1679,6 +1679,7 @@ class MainWindow(QMainWindow):
         _btn("◈  MARK LVIII AGENT SETUP", self._open_agent_setup)
         _btn("🧩  PLUGINS", self._open_plugin_manager)
         _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings)
+        _btn("🔑  GEMINI API KEY", self._show_setup, self._BTN_PRI)
         # The button is built here with the rest of the drawer; the panel behind
         # it — and the whole providers package — is imported on the click. The
         # drawer used to stutter for a measured 2.104 seconds because a state
