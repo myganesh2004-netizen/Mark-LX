@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Lets JARVIS perform screen gestures, enter text in the focused field, and use navigation actions while Phone Control is enabled.</string>
+</resources>

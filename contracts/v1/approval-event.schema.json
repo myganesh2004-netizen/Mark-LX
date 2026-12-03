@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/approval-event.schema.json",
+  "title": "JARVIS approval event",
+  "description": "Shared audit vocabulary. It does not grant permission or replace either application's policy engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "eventId", "occurredAt", "sourceApp", "actionId", "risk", "decision"],
+  "properties": {
+    "contractVersion": { "const": "1.0" },
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "sourceApp": { "enum": ["mark-lviii", "jarvis-tauri"] },
+    "actionId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "risk": { "enum": ["read_only", "reversible_write", "destructive", "external_send", "system_admin"] },
+    "decision": { "enum": ["pending", "approved", "denied", "expired", "executed", "failed"] },
+    "approver": { "type": "string", "maxLength": 160 },
+    "reason": { "type": "string", "maxLength": 1000 }
+  }
+}

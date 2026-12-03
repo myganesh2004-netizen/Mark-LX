@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/capability-manifest.schema.json",
+  "title": "JARVIS capability manifest",
+  "description": "Language-neutral metadata for a Python plugin or Node skill. Runtime-specific handlers stay in their application.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "id", "name", "version", "description", "permissions"],
+  "properties": {
+    "contractVersion": { "const": "1.0" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,63}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "permissions": { "type": "array", "uniqueItems": true, "items": { "enum": ["read_screen", "control_screen", "read_files", "write_files", "run_process", "network_access", "send_external", "system_admin"] } },
+    "inputSchema": { "type": "object" },
+    "sourceApp": { "enum": ["mark-lviii", "jarvis-tauri", "shared"] }
+  }
+}

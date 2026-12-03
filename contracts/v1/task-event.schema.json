@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/task-event.schema.json",
+  "title": "JARVIS task event",
+  "description": "Append-only normalized lifecycle event. Native task state remains owned by its application.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "eventId", "occurredAt", "sourceApp", "taskId", "state"],
+  "properties": {
+    "contractVersion": { "const": "1.0" },
+    "eventId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "sourceApp": { "enum": ["mark-lviii", "jarvis-tauri"] },
+    "taskId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "state": { "enum": ["accepted", "queued", "running", "review", "waiting_approval", "paused", "blocked", "succeeded", "failed", "cancelled"] },
+    "title": { "type": "string", "maxLength": 500 },
+    "message": { "type": "string", "maxLength": 2000 },
+    "correlationId": { "type": "string", "maxLength": 160 }
+  }
+}

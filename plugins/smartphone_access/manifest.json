@@ -1,0 +1,9 @@
+{
+  "id": "smartphone_access",
+  "name": "Smartphone Access",
+  "version": "0.1.0",
+  "entry_point": "plugin.py",
+  "transport": "local TLS socket",
+  "remote_relay": false,
+  "features": ["authenticated pairing", "device and permission status", "open app", "volume", "notifications with user-granted access", "contacts with runtime permission", "open system settings", "dialer and SMS composer"]
+}

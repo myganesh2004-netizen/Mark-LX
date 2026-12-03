@@ -1,0 +1,16 @@
+# Mark LVIII pinned runtime/test lock
+# Generated for Python 3.12 on Windows. Optional heavyweight packages are not mandatory.
+PyQt6==6.12.1
+sounddevice==0.5.6
+numpy==2.5.5
+google-genai==2.34.0
+httpx==0.29.0
+requests==2.34.2
+certifi==2026.11.20
+beautifulsoup4==4.15.0
+playwright==1.65.2
+psutil==7.2.2
+cryptography==49.0.0
+fastapi==0.165.0
+uvicorn==0.55.0
+pytest==9.2.0

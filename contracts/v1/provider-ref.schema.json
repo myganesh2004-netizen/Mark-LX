@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/provider-ref.schema.json",
+  "title": "JARVIS provider reference",
+  "description": "Portable provider selection metadata. Secret material must remain in the owning application's credential store.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "model"],
+  "properties": {
+    "provider": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "model": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "secretRef": { "type": "string", "pattern": "^(vault|keyring)://[^\\s]+$", "maxLength": 240 },
+    "capabilities": { "type": "array", "uniqueItems": true, "items": { "enum": ["text", "vision", "audio_in", "audio_out", "tool_calling", "streaming"] } }
+  }
+}

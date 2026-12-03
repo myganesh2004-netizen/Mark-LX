@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/settings-export.schema.json",
+  "title": "JARVIS settings export",
+  "description": "Portable settings with no secret values, local paths, session data, or private key material.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "sourceApp", "exportedAt", "preferences", "providers", "enabledCapabilities"],
+  "properties": {
+    "contractVersion": { "const": "1.0" },
+    "sourceApp": { "enum": ["mark-lviii", "jarvis-tauri"] },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "preferences": { "type": "object", "additionalProperties": { "type": ["string", "number", "integer", "boolean", "null", "array", "object"] } },
+    "providers": { "type": "array", "items": { "$ref": "provider-ref.schema.json" } },
+    "enabledCapabilities": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,63}$" } }
+  }
+}

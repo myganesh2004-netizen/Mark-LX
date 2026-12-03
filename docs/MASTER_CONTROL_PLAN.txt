@@ -1,0 +1,124 @@
+JARVIS MASTER CONTROL — ARCHITECTURE AND DELIVERY PLAN
+=====================================================
+
+Repository audit
+----------------
+The supplied Electron/React architecture does not match this repository. The
+actual application is a single-process Python/PyQt6 desktop app: jarvis.py
+starts main.py, main.JarvisLive owns the voice/model loop, core.action_loader
+and core.plugin_loader discover tools, and UI work is marshalled through Qt
+signals. There is no Electron main process, React renderer, preload bridge, or
+Python IPC service to extend. Do not add a parallel app or duplicate backend.
+
+Existing capabilities to reuse
+------------------------------
+* core.screenview: cross-platform screen bounds, foreground window, UI
+  Automation trees, optional OCR, element data, and stable screen digests.
+* core.screenact: guarded mouse and keyboard actions using accessibility
+  elements or explicitly sourced coordinates.
+* actions/computer_control.py, actions/open_app.py, actions/computer_settings.py,
+  actions/desktop.py, and actions/browser_control.py: existing desktop, app,
+  browser, and system tools.
+* actions/file_processor.py, actions/file_controller.py, plugins/file_index_search.py,
+  and core/file_scope.py: existing file capabilities and path boundaries.
+* plugins/system_shell.py and plugins/process_manager.py: approved command
+  execution and process inspection. services/project_processes.py already
+  provides a Qt QProcess runner for the Developer Dashboard.
+* core.approval, core.audit, core.kill_switch, core.events, and
+  core.developer.plans: existing approval, audit, stop, event, and plan
+  foundations.
+* gui/reactor.py and gui/developer_dashboard.py: existing Reactor3D renderer
+  and a separate desktop dashboard. Reuse these instead of replacing the
+  main HUD. The supplied reference image sets a black, white-orange, and gold
+  orbital-core visual direction.
+
+Verified gaps
+-------------
+There is no central Master Control session state machine, no session-bound
+permission grant, no continuous screen observer with a visible privacy
+indicator and transient preview, and no centralized emergency stop for work
+started by such a session. Existing screen reads are request-driven. PC tools
+already exist but are separate actions/plugins, so Master Control should
+coordinate these tools rather than recreate them.
+
+The Markdown cleanup also removed runtime mode definitions. This made the
+existing mode registry empty and broke test_modes_exist. Built-in mode and
+agent profiles are being restored in Python data, keeping the root README as
+the only Markdown file while preserving those capabilities.
+
+Target architecture
+-------------------
+1. core.master_control: thread-safe session state machine with INACTIVE,
+   ACTIVATION_PENDING, ACTIVE, PAUSED, STOPPED, and EXPIRED; monotonic
+   expiration; explicit permission categories; status snapshots; and a
+   single stop path. Activation requires an interactive approval. The phrase
+   “Access Master Control” is a request, never a privilege bypass.
+2. services.master_control_observer: Windows-only capture service built on
+   core.screenview.capture/look. Capture frames in memory only, compute a
+   reduced-image digest, inspect accessible UI only when needed, and publish
+   ephemeral preview frames. No screenshot files or model calls by default.
+   Observation pauses/stops with the session and honors excluded windows.
+3. actions/master_control.py: auto-discovered structured tool for activation,
+   pause, resume, exit, status, observation, and emergency stop. Every action
+   validates state, session permissions, arguments, and approval requirements.
+4. gui/master_control.py plus gui/window.py/ui.py integration: a real panel
+   driven by backend state and frames, using the supplied reference and
+   existing Reactor3D renderer. It must show LIVE VISION only while capture
+   is actually running, preview timestamps and active window, observation
+   controls, exclusions, and an emergency stop.
+5. Existing actions/plugins remain the implementation for mouse/keyboard,
+   applications, files, browser, processes, and system inspection. Master
+   Control will use their validated interfaces and existing risk policies;
+   no arbitrary renderer command path, silent UAC elevation, or hidden service.
+
+Delivery stages
+---------------
+Completed — Restore removed runtime modes/profiles as built-in Python data;
+            preserve the README as the only Markdown file.
+Completed — Implement and test the session state machine, scoped permissions,
+            explicit activation approval, TTL, pause/resume/exit/stop, and
+            audit events.
+Completed — Implement Windows screen observation with bounded intervals,
+            pixel-change detection, foreground metadata, transient preview
+            frames, privacy exclusions, and deterministic mock tests.
+Completed — Add the PyQt Master Control panel using the supplied reference
+            and existing Reactor3D renderer, including preview, state and
+            permission status, observation controls, exclusions, and emergency
+            stop.
+Completed — Gate existing registered actions/plugins and legacy built-in
+            screen/system tools by session scopes while preserving their
+            current approval and path-scope rules.
+Completed — Keep natural-language and voice tool activation in the existing
+            action dispatcher; add panel controls and built-in definitions.
+Completed — Run the full tests, compile Python modules, render the panel
+            offscreen, and build the updated Windows one-file executable.
+
+Remaining platform verification
+-------------------------------
+The observer and desktop-control integration have not been exercised against
+an actual interactive Windows session in this run. The built executable is
+unsigned. Signing and Windows UAC prompts depend on the user's deployment
+certificate and target machine; no elevation is bundled or bypassed.
+
+Security invariants
+-------------------
+* Master Control grants only the scopes the user approves for that session.
+* Session activation does not imply administrator privileges and never
+  bypasses UAC, Defender, account controls, or existing path restrictions.
+* Destructive, external-send, credential, and administrator operations keep
+  their existing approval policy; high-impact actions require explicit
+  confirmation.
+* Screen frames and OCR/UIA content stay in memory and are not sent to a model
+  unless a separate user-requested analysis uses the existing tool path.
+* Emergency stop first stops observation and work started by the session;
+  it does not terminate unrelated user processes.
+* Every tool reports attempted, completed, failed, and verified states
+  separately. Input delivery alone is not proof that the requested result
+  occurred.
+
+Known platform constraint
+-------------------------
+The requested implementation targets Windows 10/11, while the existing app
+also supports macOS/Linux. Master Control may report unsupported on those
+platforms without disabling the rest of JARVIS. Windows packaging must use the
+existing PyInstaller pipeline; Electron build steps do not apply.
