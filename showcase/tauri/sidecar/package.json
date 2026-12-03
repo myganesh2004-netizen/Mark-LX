@@ -24,7 +24,7 @@
     "@kenkaiiii/gg-agent": "5.108.0",
     "@kenkaiiii/gg-ai": "5.108.0",
     "@kenkaiiii/gg-core": "5.108.0",
-    "@kenkaiiii/ggcoder": "5.108.0",
+    "@kenkaiiii/ggcoder": "6.2.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
